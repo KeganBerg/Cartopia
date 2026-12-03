@@ -34,7 +34,7 @@ export const FEEL: Record<WeatherKind, Feel> = {
   fog: { rain: 0, snow: 0, cloud: 0.35, haze: 0.9, wind: 0, dust: 0 },
   wind: { rain: 0, snow: 0, cloud: 0.25, haze: 0.05, wind: 1, dust: 0 },
   snow: { rain: 0, snow: 0.55, cloud: 0.55, haze: 0.3, wind: 0.2, dust: 0 },
-  blizzard: { rain: 0, snow: 1, cloud: 0.8, haze: 0.8, wind: 1, dust: 0 },
+  blizzard: { rain: 0, snow: 1, cloud: 0.8, haze: 0.6, wind: 1, dust: 0 },
   dust: { rain: 0, snow: 0, cloud: 0.3, haze: 0.6, wind: 1, dust: 1 },
   mist: { rain: 0, snow: 0, cloud: 0.05, haze: 0.3, wind: 0, dust: 0 },
   clearing: { rain: 0, snow: 0, cloud: 0.08, haze: 0.05, wind: 0.1, dust: 0 },

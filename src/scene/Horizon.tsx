@@ -9,12 +9,12 @@ import { moonLit, moonPhase, skyClear } from '../game/skyExtras'
 import { south } from '../game/sun'
 import { dayPhase, duskAmount, nightAmount } from './dayNight'
 import { lightDir } from './look'
-import { hazeColor } from './weatherLook'
+import { hazeColor, meadowRimLand } from './weatherLook'
 import { COSMOS_GLSL } from './cosmos'
 import { Kit, kitMat } from './kit'
 import { PAL, SEASON } from './season'
 import { A_CITY, A_LAKE, A_MTN, A_WOODS, CITY, HWY0, HWY_DIR, HWY_LEN, R0, R1, SNOWLINE, TAU, angDist, buildTerrain, forest, heightAt, hwy, hwyHeight, lakeOf, polar, rail, smooth, SNOW_COVER } from './horizonLand'
-import { towerGlowTex, towerTex, waterTex } from './textures'
+import { meadowTex, towerGlowTex, towerTex, waterTex } from './textures'
 import { rand } from './RaceVenues'
 import { Countryside } from './Countryside'
 
@@ -104,16 +104,32 @@ type Tower = { x: number; z: number; w: number; d: number; h: number; c: number;
 // Kept in step with the sky so fog fades the hills into the horizon colour.
 const skyHorizon = new Color('#cfe6f7')
 
+// The town meadow's average colour (in linear light, as the shader sees its
+// texture), for the rim of the far land to start from.
+function meadowColor() {
+  const img = meadowTex().image as HTMLCanvasElement
+  const out = new Color('#808080')
+  const ctx = img.getContext?.('2d')
+  if (!ctx) return out
+  const d = ctx.getImageData(0, 0, img.width, img.height).data
+  const lin = (v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
+  const lut = Array.from({ length: 256 }, (_, i) => lin(i))
+  let r = 0, g = 0, b = 0
+  for (let i = 0; i < d.length; i += 4) { r += lut[d[i]]; g += lut[d[i + 1]]; b += lut[d[i + 2]] }
+  const n = d.length / 4
+  return out.setRGB(r / n, g / n, b / n)
+}
+
 export function Horizon() {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700
   const w = useMemo(() => world(small), [small])
+  const land = useMemo(() => meadowRimLand(meadowColor()), [])
+  useEffect(() => () => land.dispose(), [land])
   return (
     <group>
       <Sky small={small} />
       <FarFog />
-      <mesh geometry={w.terrain} raycast={() => null}>
-        <meshStandardMaterial vertexColors roughness={0.95} flatShading />
-      </mesh>
+      <mesh geometry={w.terrain} material={land} raycast={() => null} />
       <Water />
       <Trees spots={w.pines} kind="pine" />
       <Trees spots={w.oaks} kind="oak" />

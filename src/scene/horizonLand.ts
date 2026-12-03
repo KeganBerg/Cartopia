@@ -32,6 +32,11 @@ export const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
   return t * t * (3 - 2 * t)
 }
+// Over this far past R0 the land eases from the town's meadow into its own
+// colours, so there's no hard line where the meadow meets the hills.
+export const MEADOW_BAND = 240
+// How much of the town's meadow colour the land takes at this distance from the centre.
+export const meadowShare = (r: number) => 1 - smooth(R0 + 4, R0 + MEADOW_BAND, r)
 export const angDist = (a: number, b: number) => {
   const d = Math.abs(a - b) % TAU
   return d > Math.PI ? TAU - d : d
@@ -249,6 +254,7 @@ export function buildTerrain() {
   }
   const pos: number[] = []
   const col: number[] = []
+  const share: number[] = []
   const c = new Color()
   const tri = (p: [number, number, number][]) => {
     // Facing up (three's triangles wind counter-clockwise seen from the front).
@@ -268,6 +274,7 @@ export function buildTerrain() {
     for (const q of p) {
       pos.push(q[0], q[1], q[2])
       col.push(c.r * v, c.g * v, c.b * v)
+      share.push(meadowShare(Math.hypot(q[0], q[2])))
     }
   }
   for (let i = 0; i < RINGS; i++) {
@@ -289,6 +296,7 @@ export function buildTerrain() {
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
   g.setAttribute('color', new BufferAttribute(new Float32Array(col), 3))
+  g.setAttribute('meadow', new BufferAttribute(new Float32Array(share), 1))
   g.computeVertexNormals()
   g.computeBoundingSphere()
   return g
