@@ -57,7 +57,7 @@ describe('frame rate', () => {
     expect(world).not.toMatch(/MapControls[^\n]*@react-three\/drei/)
     expect(world).toContain('<TownControls')
     expect(readFileSync('src/scene/TownControls.tsx', 'utf8')).not.toContain('invalidate')
-    expect(readFileSync('src/scene/Stage.tsx', 'utf8')).toMatch(/Preview = makeStage\([^)]*, 60\)/)
+    expect(readFileSync('src/scene/Stage.tsx', 'utf8')).toMatch(/Preview = makeStage\([^)]*, 60(, true)?\)/)
   })
 })
 
