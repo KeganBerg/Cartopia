@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+// Pin the season: weather follows the device's calendar, and a winter run turns the
+// schedule's own spells to snow, so a test about snow fading out can't see it fade.
+vi.mock('../scene/season', async (orig) => ({ ...(await orig<typeof import('../scene/season')>()), SEASON: 'fall' }))
 import { naturalPhase } from './clock'
 import { setLiveEvents } from './liveEvents'
 import { FEEL, SPELL_MS, seedRoll, spellKind, weatherNow, type WeatherKind } from './weather'

@@ -363,9 +363,32 @@ function Snapper({ snap }: { snap: React.RefObject<(() => HTMLCanvasElement) | n
   return null
 }
 
+// A tap that works on iPhones too: Safari sometimes never turns a touch on these buttons into a
+// click (they sit over a live 3D canvas in a touch-scrolled sheet), so a touch that ends where it
+// started counts on its own, and the click that may follow is cancelled.
+function tapProps(go: () => void) {
+  let at: { x: number; y: number } | null = null
+  return {
+    onClick: go,
+    onTouchStart: (e: React.TouchEvent) => { const t = e.touches[0]; at = t ? { x: t.clientX, y: t.clientY } : null },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const t = e.changedTouches[0]
+      const was = at
+      at = null
+      if (!was || !t || Math.hypot(t.clientX - was.x, t.clientY - was.y) > 12) return
+      e.preventDefault()
+      go()
+    },
+  }
+}
+
 function Turntable({ look, big, onExpand, dyno, photo, snap, frameIn }: { look: Look; big?: boolean; onExpand?: () => void; dyno?: DynoFeed | null; photo?: Backdrop | null; snap?: React.RefObject<(() => HTMLCanvasElement) | null>; frameIn?: Frame }) {
   const handle = useRef<Handle>(null)
   const [touched, setTouched] = useState(false)
+  // In a menu, the buttons sit in the open part the car is framed in (the frame element), above
+  // the sheets, rather than down in the 3D room behind them where iPhones lost the taps.
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useEffect(() => setHost(frameIn?.current ?? null), [frameIn])
   const bd = photo ?? BACKDROPS[0]
   const room = bd.id === 'showroom'
   return (
@@ -382,10 +405,15 @@ function Turntable({ look, big, onExpand, dyno, photo, snap, frameIn }: { look: 
         <Viewer look={look} handle={handle} onTouch={setTouched} dyno={dyno} floorSize={big ? 3 : 1.5} photo={photo} room={room} frameIn={frameIn} />
         {snap && <Snapper snap={snap} />}
       </Preview.StageSlot>
-      {photo ? null : !dyno && <div className="cp-tools">
-        {touched && <button className="cp-btn" title="Reset view" aria-label="Reset view" onClick={() => handle.current?.reset()}>↺</button>}
-        {onExpand && <button className="cp-btn" title="Full screen" aria-label="Full screen" onClick={onExpand}>⛶</button>}
-      </div>}
+      {photo || dyno || (frameIn && !host) ? null : (() => {
+        const tools = (
+          <div className="cp-tools">
+            {touched && <button className="cp-btn" title="Reset view" aria-label="Reset view" {...tapProps(() => handle.current?.reset())}>↺</button>}
+            {onExpand && <button className="cp-btn" title="Full screen" aria-label="Full screen" {...tapProps(onExpand)}>⛶</button>}
+          </div>
+        )
+        return host ? createPortal(tools, host) : tools
+      })()}
       {!touched && !dyno && !photo && <div className="cp-hint">{big ? HINT : TOUCHY ? 'Drag · pinch to zoom' : 'Drag · scroll to zoom'}</div>}
     </>
   )
