@@ -74,7 +74,11 @@ describe('weather', () => {
   })
 
   it('glides out of a live event that ends early instead of popping', () => {
-    const t = 1_900_000_600_000
+    // A stretch of clear natural weather in this season (snow is natural in winter, and the test
+    // runs in whatever season the calendar says).
+    let t = 1_900_000_600_000
+    const clear = (t: number) => [-1, 0, 1, 2, 3].every((d) => spellKind(Math.floor(t / SPELL_MS) + d) === 'clear')
+    while (!clear(t)) t += SPELL_MS
     setLiveEvents([{ id: 3, kind: 'weather', payload: { kind: 'snow' }, from: t, to: t + 10 * 60_000 }])
     weatherNow(t + 3 * 60_000)
     let at = t + 3 * 60_000
