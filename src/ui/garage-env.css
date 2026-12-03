@@ -20,13 +20,14 @@
 .garage-env .garage-scene { position: absolute; inset: 0; z-index: 0; }
 .garage-env .garage-scene .car-preview { position: absolute; inset: 0; height: 100%; margin: 0; border-radius: 0; background: var(--env-bg); }
 /* The room runs under the tab strip, so the tools sit below it (not hidden behind it). */
-.garage-env .garage-scene .cp-tools { top: 76px; right: calc(var(--gd) + 24px); }
 .garage-env .garage-scene .cp-hint { left: calc(var(--gl) + (100% - var(--gl) - var(--gd)) / 2); bottom: 16px; font-size: 13px; padding: 4px 12px; }
 
 /* The open middle: drags pass through to the room, the PI badge and the dyno sit on it. */
 .garage-env div.garage > .garage-hole { grid-column: 2; grid-row: 1; position: relative; z-index: 1; pointer-events: none; min-width: 0; }
 .garage-env .garage-hole > * { pointer-events: auto; }
 .garage-env .garage-hole > .car-pi { top: 0; left: 0; pointer-events: none; }
+/* The car's buttons (full screen, reset view) live in the hole, level with the PI badge. */
+.garage-env .garage-hole > .cp-tools { top: 0; right: 0; z-index: 2; }
 .garage-env .garage-hole > .paint-sweep { border-radius: 16px; }
 
 .garage-env .garage-list, .garage-env .garage-detail { position: relative; z-index: 1; min-height: 0; max-height: none; overflow: auto; background: var(--glass); border: 0; border-radius: 16px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
@@ -82,7 +83,7 @@
   .garage-env .garage-scene { position: sticky; inset: auto; top: 0; height: calc(var(--hole) + 70px); margin-bottom: calc(-1 * (var(--hole) + 70px)); }
   /* The car fills half the screen here, so an up/down swipe on it scrolls the sheet; side swipes and pinches still spin and zoom it. */
   .garage-env .garage-scene .car-preview, .garage-env .garage-scene .car-preview .rf-canvas { touch-action: pan-y !important; } /* !important beats the orbit controls' inline touch-action: none */
-  .garage-env .garage-scene .cp-tools { right: 10px; top: 58px; }
+  .garage-env .garage-hole > .cp-tools { top: 10px; right: 0; }
   .garage-env .garage-scene .cp-hint { left: 50%; bottom: 30px; }
   .garage-env .garage-hole { height: var(--hole); margin: 0 10px; }
   .garage-env .garage-hole > .car-pi { top: 10px; left: 0; }
