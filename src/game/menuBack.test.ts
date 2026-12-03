@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs'
 vi.mock('@react-three/fiber', () => ({ Canvas: () => null, useFrame: () => {}, useThree: () => ({}) }))
 const ctx: object = new Proxy({}, { get: () => () => ctx })
 HTMLCanvasElement.prototype.getContext = (() => ctx) as never
-const { Panel } = await import('../ui/Menus')
+const { Panel, CLOSE_LIMIT } = await import('../ui/Menus')
 
 const g = () => useGame.getState()
 
@@ -131,7 +131,8 @@ describe('menu header: back arrow and X', () => {
     g().openShop()
     const { x, root } = show()
     act(() => x().click())
-    act(() => void vi.advanceTimersByTime(400))
+    // jsdom plays no slide-out, so the menu goes when the wait for it runs out.
+    act(() => void vi.advanceTimersByTime(CLOSE_LIMIT))
     expect(g().panel).toBe(null)
     expect(g().panelBack).toEqual([])
     act(() => root.unmount())

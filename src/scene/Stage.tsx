@@ -28,9 +28,12 @@ type StageState = { node: ReactNode; slot: HTMLElement | null; cam: Cam; run: nu
 type Entry = { run: number; el: HTMLElement; cam: Cam; node: ReactNode; through?: boolean }
 
 let runs = 0
+export const FADE_MS = 180
 
 // `cap`: the most frames a second the view draws (none: every screen refresh, for races).
-function makeStage(tone: ToneMapping, view: string, cap?: number) {
+// `fade`: the picture fades in once it's ready instead of popping in over the empty slot (the
+// turntables inside menus, which open while the menu slides in).
+function makeStage(tone: ToneMapping, view: string, cap?: number, fade = false) {
   const useStage = create<StageState>(() => ({ node: null, slot: null, cam: { position: [0, 2, -4], fov: 55, near: 0.3, far: 150 }, run: 0, ready: -1, used: false, gen: 0 }))
   const open: Entry[] = []
 
@@ -56,7 +59,7 @@ function makeStage(tone: ToneMapping, view: string, cap?: number) {
   function moveTo(el: HTMLElement, through = false) {
     const h = hostDiv()
     // Hidden until this race's first frame, so the last race's picture never shows.
-    Object.assign(h.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', visibility: 'hidden', pointerEvents: '' })
+    Object.assign(h.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', visibility: 'hidden', pointerEvents: '', opacity: fade ? '0' : '', transition: '' })
     // The canvas's own wrapper sets pointer-events itself, so a class turns off the lot (index.css).
     h.classList.toggle('stage-through', through)
     el.appendChild(h)
@@ -205,7 +208,10 @@ function makeStage(tone: ToneMapping, view: string, cap?: number) {
       if (!ready) return
       // One frame to draw this race's picture before showing the canvas.
       const id = requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (hostDiv().parentElement === slot.current) hostDiv().style.visibility = ''
+        const h = hostDiv()
+        if (h.parentElement !== slot.current) return
+        h.style.visibility = ''
+        if (fade) Object.assign(h.style, { transition: `opacity ${FADE_MS}ms ease-out`, opacity: '1' })
       }))
       return () => cancelAnimationFrame(id)
     }, [ready])
@@ -229,4 +235,4 @@ export function StageRun({ run, children }: { run: number; children: ReactNode }
 export const { StageCanvas, StageSlot, useStageReady, warmStage, stageSnapshot } = makeStage(NeutralToneMapping, 'race')
 
 // The small turntables (they've always drawn with three's filmic look, so they keep it).
-export const Preview = makeStage(ACESFilmicToneMapping, 'preview', 60)
+export const Preview = makeStage(ACESFilmicToneMapping, 'preview', 60, true)

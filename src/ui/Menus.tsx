@@ -201,6 +201,8 @@ function EditBar() {
 // previous menu) appears in place: replaying the slide-in made the menu flash down and up.
 let panelsUp = 0
 let panelGoneAt = -Infinity
+// The longest a closing menu waits for its slide-out (170 ms in index.css) to report it's done.
+export const CLOSE_LIMIT = 600
 
 // Inside a menu that keeps its window while its tabs swap (Social), a tab's own Panel is just
 // its contents: a whole new window for each tab made the sheet and its tab row jump.
@@ -219,6 +221,7 @@ export function Panel({ title, children, wide, onClose, onBack, head, className 
   // swapped in meanwhile is never closed by it.
   const [closing, setClosing] = useState(false)
   const timer = useRef(0)
+  const finish = useRef<(() => void) | null>(null)
   useEffect(() => () => clearTimeout(timer.current), [])
   const box = useRef<HTMLDivElement>(null)
   usePauseTownUnder(box)
@@ -228,6 +231,7 @@ export function Panel({ title, children, wide, onClose, onBack, head, className 
   const shown = useRef(false)
   useLayoutEffect(() => {
     if (shown.current) {
+      finish.current = null
       setClosing(false)
       setStill(panelsUp > 0 || Date.now() - panelGoneAt < 250)
     }
@@ -238,19 +242,33 @@ export function Panel({ title, children, wide, onClose, onBack, head, className 
       panelGoneAt = Date.now()
     }
   }, [])
-  // The X: slides away to the town.
+  // The X: slides away to the town. The menu goes when its slide-out has played to the end, not
+  // after a fixed time: the slide starts only once the phone has drawn the closing frame, so a
+  // timer started on the tap took the menu away part way down, and it vanished mid-slide.
   const close = () => {
     const done = () => (onClose ? onClose() : closeMenus())
     if (reducedMotion()) return done()
     if (closing) return
+    let once = false
+    finish.current = () => {
+      if (once) return
+      once = true
+      finish.current = null
+      clearTimeout(timer.current)
+      done()
+    }
     setClosing(true)
-    timer.current = window.setTimeout(done, 170)
+    // In case the slide never plays (the menu was hidden meanwhile).
+    timer.current = window.setTimeout(() => finish.current?.(), CLOSE_LIMIT)
+  }
+  const slidOut = (e: React.AnimationEvent) => {
+    if (e.target === box.current && /-out$/.test(e.animationName)) finish.current?.()
   }
   // A tap beside the menu steps back like the back button: straight to the previous menu, no slide.
   const tapOut = () => (!onClose && trail ? closePanel() : close())
   if (shelled) return <>{children}</>
   return (
-    <div className={closing ? 'overlay closing' : still ? 'overlay still' : 'overlay'} onClick={tapOut}>
+    <div className={closing ? 'overlay closing' : still ? 'overlay still' : 'overlay'} onClick={tapOut} onAnimationEnd={slidOut}>
       <div ref={box} className={`${wide ? 'panel wide' : 'panel'}${className ? ` ${className}` : ''}`} onClick={(e) => e.stopPropagation()}>
         <div className="panel-head">
           {back && <button className="panel-back" aria-label="Back" onClick={back}><Icon name="back" size={18} /></button>}
