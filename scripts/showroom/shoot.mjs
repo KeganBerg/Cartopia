@@ -31,7 +31,7 @@ for (const [form, size] of [['desktop', { width: 1280, height: 800 }], ['phone',
     await p.screenshot({ path: `${out}/${form}-1b-dyno.png` })
     await p.waitForTimeout(5000)
   }
-  await p.evaluate(() => document.querySelector('.car-preview .cp-btn[aria-label="Full screen"]').click())
+  await p.evaluate(() => document.querySelector('.cp-btn[aria-label="Full screen"]').click())
   console.log(form, 'inspect')
   await p.waitForSelector('.car-inspect .stage-slot[data-ready="1"]', { timeout: 60000 }).catch(() => console.log('inspect not ready'))
   await p.waitForTimeout(3500)

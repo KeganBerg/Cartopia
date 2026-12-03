@@ -530,7 +530,8 @@ function Garden({ m, bulb, ghost }: EdgeProps) {
           {!ghost && Array.from({ length: 12 }, (_, k) => (
             <Ball key={k} m={m} at={[-0.48 + (k % 6) * 0.19, 0.11, (k < 6 ? -0.11 : 0.11)]} r={0.06} c={blooms[(k + i) % blooms.length]} />
           ))}
-          {SNOW && <Box m={m} at={[0, 0.15, 0]} s={[1.2, 0.02, 0.5]} c="#f4f8fb" shadow={false} />}
+          {/* Snow lies on the soil, the flower heads poking through. */}
+          {SNOW && <Box m={m} at={[0, 0.08, 0]} s={[1.2, 0.02, 0.5]} c="#f4f8fb" shadow={false} />}
         </group>
       ))}
       {/* Tiered fountain where the paths cross. */}
