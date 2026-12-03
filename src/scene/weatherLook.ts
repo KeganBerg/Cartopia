@@ -177,15 +177,45 @@ export function wetRoad(map: Texture, color: ColorRepresentation = '#ffffff') {
   return m
 }
 
+// Lying snow on the meadows round the lot, in the same patches as on the lot
+// itself, so a snowfall whitens the whole town and not just the bought plots.
+const MEADOW_SNOW = /* glsl */ `#include <map_fragment>
+    float snowy = uCover * smoothstep(0.2, 0.55, wNoise(vWPos.xz * 2.3) * 0.5 + uCover * 0.6);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.98), snowy);`
+
 // Plain ground (the meadows round the lot) that drifting cloud shadows pass over.
 export function cloudyGround(map: Texture) {
   const m = new MeshStandardMaterial({ map })
   m.userData.live = true
   m.onBeforeCompile = (sh) => {
     hook(sh)
-    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= 1.0 - cloudShadow();\n#include <opaque_fragment>')
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <map_fragment>', MEADOW_SNOW)
+      .replace('#include <opaque_fragment>', 'outgoingLight *= 1.0 - cloudShadow();\n#include <opaque_fragment>')
   }
-  m.customProgramCacheKey = () => 'cloudy-ground'
+  m.customProgramCacheKey = () => 'cloudy-ground-2'
+  return m
+}
+
+// The far land's material (Horizon.tsx). Its inner rim takes on the meadow's
+// colour (by the geometry's 'meadow' attribute) and its snow when it lies, then
+// eases into the hills' own colours, so the town's ground runs on into them.
+export function meadowRimLand(meadow: Color) {
+  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true })
+  m.onBeforeCompile = (sh) => {
+    hook(sh)
+    sh.uniforms.uMeadow = { value: meadow }
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float meadow;\nvarying float vMeadow;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMeadow = meadow;')
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uMeadow;\nvarying float vMeadow;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 rim = mix(uMeadow, vec3(0.93, 0.95, 0.98), uCover * 0.85);
+      diffuseColor.rgb = mix(diffuseColor.rgb, rim, vMeadow);`)
+      .replace('#include <opaque_fragment>', 'outgoingLight *= 1.0 - cloudShadow() * vMeadow;\n#include <opaque_fragment>')
+  }
+  m.customProgramCacheKey = () => 'meadow-rim-land'
   return m
 }
 

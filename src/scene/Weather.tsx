@@ -10,6 +10,7 @@ import { applyNight, dayPhase, nightAmount } from './dayNight'
 import { gloomOf, groundUniforms, hazeColor } from './weatherLook'
 import type { Look } from './look'
 import { isFree } from './freeCam'
+import { SEASON } from './season'
 import { calmFlashing } from '../game/flashing'
 import { sky } from './skyFx'
 import { useLite } from '../lib/prefs'
@@ -30,6 +31,8 @@ uniform float uWidth;
 uniform float uRound;
 uniform vec3 uCenter;
 uniform vec2 uWind;
+uniform float uSoft;
+uniform float uReach;
 varying vec2 vUv;
 varying float vFade;
 void main() {
@@ -54,6 +57,10 @@ void main() {
   vUv = vec2(position.x * 2.0, position.y);
   // Fade in at the top, and fade out drops right in front of a race camera.
   vFade = smoothstep(0.0, 0.06, fallen) * smoothstep(1.2, 3.5, -mv.z);
+  // In the free view the box would show from far off: round its edges off softly
+  // and keep only the drops near the lens, so zoomed out there's no box to see.
+  vFade *= 1.0 - uSoft * smoothstep(0.55, 1.0, length(xz - uCenter.xz) / (0.5 * uSpan));
+  vFade *= 1.0 - smoothstep(uReach * 0.55, uReach, -mv.z);
   gl_Position = projectionMatrix * mv;
 }
 `
@@ -163,7 +170,8 @@ const SNOW_NIGHT = new Color('#9fabc4')
 
 type Sizes = { rain: number; splash: number; snow: number }
 
-function Precip({ sizes, race, get }: { sizes: Sizes; race: boolean; get: () => WeatherState }) {
+// `flurry`: the least snow that falls (a few winter flakes even on a clear day).
+function Precip({ sizes, race, get, flurry = 0 }: { sizes: Sizes; race: boolean; get: () => WeatherState; flurry?: number }) {
   const camera = useThree((s) => s.camera)
   const rain = useMemo(() => {
     const geo = seeded(quad(false), sizes.rain)
@@ -171,7 +179,7 @@ function Precip({ sizes, race, get }: { sizes: Sizes; race: boolean; get: () => 
       vertexShader: PRECIP_VERT, fragmentShader: PRECIP_FRAG, transparent: true, depthWrite: false,
       uniforms: {
         uTime: { value: 0 }, uSpan: { value: 60 }, uTop: { value: 22 }, uSpeed: { value: 24 }, uLen: { value: 1.1 }, uWidth: { value: 0.05 },
-        uRound: { value: 0 }, uCenter: { value: new Vector3() }, uWind: { value: new Vector2() }, uColor: { value: new Color() }, uOpacity: { value: 0.5 },
+        uRound: { value: 0 }, uCenter: { value: new Vector3() }, uWind: { value: new Vector2() }, uColor: { value: new Color() }, uOpacity: { value: 0.5 }, uSoft: { value: 0 }, uReach: { value: 1e5 },
       },
     })
     return { geo, mat }
@@ -182,7 +190,7 @@ function Precip({ sizes, race, get }: { sizes: Sizes; race: boolean; get: () => 
       vertexShader: PRECIP_VERT, fragmentShader: PRECIP_FRAG, transparent: true, depthWrite: false,
       uniforms: {
         uTime: { value: 0 }, uSpan: { value: 60 }, uTop: { value: 22 }, uSpeed: { value: 3 }, uLen: { value: 0 }, uWidth: { value: 0.1 },
-        uRound: { value: 1 }, uCenter: { value: new Vector3() }, uWind: { value: new Vector2() }, uColor: { value: new Color('#ffffff') }, uOpacity: { value: 0.95 },
+        uRound: { value: 1 }, uCenter: { value: new Vector3() }, uWind: { value: new Vector2() }, uColor: { value: new Color('#ffffff') }, uOpacity: { value: 0.8 }, uSoft: { value: 0 }, uReach: { value: 1e5 },
       },
     })
     return { geo, mat }
@@ -207,6 +215,10 @@ function Precip({ sizes, race, get }: { sizes: Sizes; race: boolean; get: () => 
     frameFor(camera, frame, race)
     const t = clock.elapsedTime
     const night = nightAmount(dayPhase())
+    const free = isFree(camera)
+    const soft = free ? 1 : 0
+    // How far from the lens drops still show in the free view.
+    const reach = free ? 70 : 1e5
     // The wind blows mostly one way across town, a little harder in gusts.
     const gust = w.wind * (race ? 5 : 9)
     const r = rain.mat.uniforms
@@ -217,6 +229,8 @@ function Precip({ sizes, race, get }: { sizes: Sizes; race: boolean; get: () => 
     r.uLen.value = (race ? 0.55 : 1.3) * (0.6 + 0.4 * w.rain)
     r.uWidth.value = race ? 0.012 : 1.5 * frame.px
     r.uCenter.value.copy(frame.center)
+    r.uSoft.value = soft
+    r.uReach.value = reach
     r.uWind.value.set(gust, gust * 0.35)
     r.uColor.value.copy(RAIN_DAY).lerp(RAIN_NIGHT, night)
     r.uOpacity.value = (race ? 0.45 : 0.32) + 0.25 * w.rain + w.flash * 0.3
@@ -227,19 +241,21 @@ function Precip({ sizes, race, get }: { sizes: Sizes; race: boolean; get: () => 
     s.uSpan.value = frame.span
     s.uTop.value = frame.top
     s.uSpeed.value = (race ? 2.2 : 3.2) * (1 + w.wind * 0.6)
-    s.uWidth.value = race ? 0.035 : 4.2 * frame.px
+    s.uWidth.value = race ? 0.028 : 3.2 * frame.px
     s.uCenter.value.copy(frame.center)
+    s.uSoft.value = soft
+    s.uReach.value = reach
     s.uWind.value.set(gust * 1.4, gust * 0.5)
     // Blowing sand rides the snow layer: tan grains racing sideways.
     const sand = w.dust > w.snow
     s.uColor.value.set(sand ? '#b48650' : '#ffffff').lerp(SNOW_NIGHT, sand ? 0 : night * 0.6)
-    s.uOpacity.value = sand ? 0.7 : 0.95
+    s.uOpacity.value = sand ? 0.7 : 0.8
     if (sand) {
       s.uSpeed.value = race ? 1.2 : 1.5
       s.uWind.value.set(gust * 2.4, gust * 0.8)
       s.uWidth.value = race ? 0.04 : 3.4 * frame.px
     }
-    snow.geo.instanceCount = Math.round(sizes.snow * Math.min(1, Math.max(w.snow, w.dust)))
+    snow.geo.instanceCount = Math.round(sizes.snow * Math.min(1, Math.max(w.snow, w.dust, flurry)))
 
     const p = splash.mat.uniforms
     p.uTime.value = t
@@ -377,12 +393,16 @@ function TownFog() {
 
 const ground = groundUniforms
 const SIZES: Record<'small' | 'big' | 'race' | 'raceLite', Sizes> = {
-  small: { rain: 1400, splash: 260, snow: 1100 },
-  big: { rain: 2800, splash: 520, snow: 2200 },
-  race: { rain: 1600, splash: 160, snow: 1300 },
+  small: { rain: 1400, splash: 260, snow: 600 },
+  big: { rain: 2800, splash: 520, snow: 1200 },
+  race: { rain: 1600, splash: 160, snow: 800 },
   // A race on Saver graphics.
-  raceLite: { rain: 800, splash: 80, snow: 650 },
+  raceLite: { rain: 800, splash: 80, snow: 400 },
 }
+
+// Winter's light flurry on clear days, as a share of a full snowfall. It rides
+// the camera-following snow, so it never shows as a box when zoomed out.
+const WINTER_FLURRY = 0.12
 
 // The town's weather.
 export function Weather({ small }: { small: boolean }) {
@@ -395,7 +415,7 @@ export function Weather({ small }: { small: boolean }) {
   return (
     <>
       <TownFog />
-      <Precip sizes={small ? SIZES.small : SIZES.big} race={false} get={get} />
+      <Precip sizes={small ? SIZES.small : SIZES.big} race={false} get={get} flurry={SEASON === 'winter' ? WINTER_FLURRY : 0} />
       <Lightning race={false} get={get} />
     </>
   )

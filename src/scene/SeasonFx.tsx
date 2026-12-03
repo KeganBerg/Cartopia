@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedBufferAttribute, MeshLambertMaterial, Object3D, Shape, ShapeGeometry, type InstancedMesh } from 'three'
+import { Color, DoubleSide, InstancedBufferAttribute, MeshLambertMaterial, Object3D, Shape, ShapeGeometry, type InstancedMesh } from 'three'
 import { SEASON } from './season'
 import { addFog } from './heightFog'
 import { dayPhase, nightAmount } from './dayNight'
@@ -169,33 +169,12 @@ function Leaves({ fx, count }: { fx: Fx; count: number }) {
   )
 }
 
-// Snow: soft round dots, one Points object.
-function Snow({ fx, count }: { fx: Fx; count: number }) {
-  const fliers = useMemo(() => makeFliers(count), [count])
-  const geo = useMemo(() => {
-    const g = new BufferGeometry()
-    g.setAttribute('position', new BufferAttribute(new Float32Array(count * 3), 3))
-    return g
-  }, [count])
-  useFrame(({ clock }, dt) => {
-    drift(fliers, fx, clock.elapsedTime, Math.min(dt, 0.1))
-    const p = geo.attributes.position as BufferAttribute
-    const a = p.array as Float32Array
-    for (let i = 0; i < count; i++) { a[i * 3] = fliers.x[i]; a[i * 3 + 1] = fliers.y[i]; a[i * 3 + 2] = fliers.z[i] }
-    p.needsUpdate = true
-  })
-  return (
-    <points geometry={geo} raycast={() => null} frustumCulled={false}>
-      <pointsMaterial color={fx.colors[0]} size={fx.size} sizeAttenuation={false} transparent opacity={0.9} depthWrite={false} />
-    </points>
-  )
-}
-
-// Falling leaves in fall, snow in winter and blossom petals in spring.
+// Falling leaves in fall and blossom petals in spring. Winter's flakes fall with
+// the weather's snow (Weather.tsx), which follows the camera.
 export function SeasonFx({ small }: { small: boolean }) {
   if (SEASON === 'summer') return null
   const fx = FX[SEASON]
-  if (fx.shape === 'flake') return <Snow fx={fx} count={small ? 160 : 320} />
+  if (fx.shape === 'flake') return null
   // Fall leaves are bigger and bolder than petals, so far fewer of them keep the
   // roads, cars and people readable.
   if (SEASON === 'fall') return <Leaves fx={fx} count={small ? 35 : 60} />
