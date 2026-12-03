@@ -1187,9 +1187,10 @@ export function CarsPage({ crates }: { crates?: (onReady: () => void) => React.R
 
 export function Toasts() {
   const toasts = useGame((s) => s.toasts)
+  // Only the two newest show, so quick taps (three goals collected in a row) never build a tower.
   return (
     <div className="toasts">
-      {toasts.map((t) => (
+      {toasts.slice(-2).map((t) => (
         <div key={t.id} className="toast">{t.text}</div>
       ))}
     </div>

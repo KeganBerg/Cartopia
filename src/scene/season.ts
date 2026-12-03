@@ -11,8 +11,10 @@ export function seasonOf(month: number, southern = false): Season {
   return ORDER[(i + (southern ? 2 : 0)) % 4]
 }
 
+// Tests pin both through VITE_TEST_SEASON / VITE_TEST_SEASON_T (vite.config.ts) so the
+// suite doesn't change result when the real calendar turns over.
 function currentSeason(): Season {
-  const pin = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('season') : null
+  const pin = import.meta.env.VITE_TEST_SEASON ?? (typeof location !== 'undefined' ? new URLSearchParams(location.search).get('season') : null)
   if (pin === 'winter' || pin === 'spring' || pin === 'summer' || pin === 'fall') return pin
   return seasonOf(new Date().getMonth() + 1, south())
 }
@@ -22,7 +24,7 @@ export const SEASON: Season = currentSeason()
 // How far through the current season today is (0 at its first day, 1 at its last),
 // on the same local calendar. ?seasonT=0..1 pins it for testing.
 function seasonProgress(): number {
-  const pin = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('seasonT') : null
+  const pin = import.meta.env.VITE_TEST_SEASON_T ?? (typeof location !== 'undefined' ? new URLSearchParams(location.search).get('seasonT') : null)
   if (pin !== null && !Number.isNaN(Number(pin))) return Math.max(0, Math.min(1, Number(pin)))
   const now = new Date()
   const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate()
