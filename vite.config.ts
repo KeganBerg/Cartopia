@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { legalHtml, PRIVACY, TERMS } from './src/legal/legal.ts'
@@ -33,6 +34,9 @@ const legal = (): Plugin => ({
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), siteUrl(), version(), legal()],
+  // Tests run in a fixed season (src/scene/season.ts), mid-fall, so the suite doesn't
+  // turn red when the real calendar moves on. A test that needs another season passes it in.
+  test: { env: { VITE_TEST_SEASON: 'fall', VITE_TEST_SEASON_T: '0.5' } },
   // Rave Mode plays onte's "halcyon" (NCS) only once its in-game licence lands:
   // flip this to true. While false the song isn't built into the game (src/game/raveSong.ts).
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __RAVE_HALCYON__: 'false' },
