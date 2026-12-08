@@ -654,9 +654,14 @@ function Interaction() {
 
   return (
     <>
+      {/* The meadows draw after everything else solid (renderOrder): they lie under the lot's
+          ground, roads and buildings, and drawn first, every pixel of them under those was
+          shaded (snow, cloud shadows, fog) and then painted over. Drawn last, the depth test
+          skips those pixels: in a small town that was about a third of the frame. */}
       <mesh
         rotation-x={-Math.PI / 2}
         position-y={LAYER.base}
+        renderOrder={1}
         receiveShadow
         onPointerMove={onMove}
         onPointerDown={onDown}
@@ -778,7 +783,7 @@ export const World = memo(function World() {
           <TechnoLights />
           {/* Countryside beyond the buildable lot. Its meadow lines up with the one under
               unbought plots (both repeat every 16 units from a half-repeat offset). */}
-          <mesh rotation-x={-Math.PI / 2} position-y={LAYER.outer}>
+          <mesh rotation-x={-Math.PI / 2} position-y={LAYER.outer} renderOrder={2}>
             <planeGeometry args={[OUTER, OUTER]} />
             <primitive object={meadow(OUTER / 16)} attach="material" dispose={null} />
           </mesh>
