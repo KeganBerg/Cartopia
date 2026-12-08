@@ -3,7 +3,7 @@
 // file to where it plays, with an empty assetId to fill in after upload.
 //   node scripts/roblox/audio.mjs [outDir]     (default roblox-export/; needs ffmpeg)
 import { createRequire } from 'node:module'
-import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -50,7 +50,7 @@ function keep(group, file, b64) {
 }
 const log = (s) => console.log(new Date().toISOString().slice(11, 19), s)
 
-const map = { Music: { Town: [], Club: [], Rave: {} }, Ambience: { Beds: [], Thunder: [] }, Sfx: {}, Voice: [] }
+const map = { Music: { Town: [], Club: [], Rave: {} }, Ambience: { Beds: [], Thunder: [] }, Sfx: {} }
 
 for (const s of QUICK ? meta.songs.slice(0, 1) : meta.songs) {
   log(`town ${s.name}`)
@@ -130,26 +130,18 @@ for (const [group, files] of Object.entries(groups)) {
   }
 }
 
-// The tutorial's spoken lines are already MP3s.
-mkdirSync(join(audioDir, 'voice'), { recursive: true })
-for (const f of readdirSync('public/audio/tutorial').filter((x) => x.endsWith('.mp3')).sort()) {
-  copyFileSync(join('public/audio/tutorial', f), join(audioDir, 'voice', f))
-  map.Voice.push({ step: f.replace(/\.mp3$/, ''), file: `voice/${f}`, assetId: '' })
-}
-
 // Where each sound plays, as the web game does it.
 map.Rules = {
   town: 'One town song at a time, shuffled from the songs for this season and time of day (Music.Town: seasons, when), never one of the last 3 played; a quiet gap of a few seconds between songs. Stops during races and arcade games.',
   club: 'The nightclub plays one Music.Club track all night, a different one every night: track = trackOf(night) in src/lib/clubSet.ts (same for every server). Louder the closer the camera is to the club; the town song fades out as it fades in.',
   rave: 'Rave Mode: buildUp once over the 10 s warning (fading in), then dropLoop looped. Town songs and the club stop while it plays.',
   ambience: 'Ambience.Beds loops under everything: pick by season, day or night, and weather; crossfade over a few seconds when any of them changes. Thunder plays at random during storms.',
-  voice: 'Voice lines play once on their tutorial step.',
 }
 // Starting volumes (Sound.Volume), from the web game's mix.
-map.Volume = { town: 0.38, club: 0.8, rave: 0.85, ambience: 0.6, sfx: 0.7, voice: 1 }
+map.Volume = { town: 0.38, club: 0.8, rave: 0.85, ambience: 0.6, sfx: 0.7 }
 
 buildSprite(out, map)
 writeMap(out, map)
 rmSync(tmp, { recursive: true, force: true })
-log(`done: ${Object.values(groups).reduce((n, g) => n + g.length, 0) + map.Voice.length} files -> ${audioDir}`)
+log(`done: ${Object.values(groups).reduce((n, g) => n + g.length, 0)} files -> ${audioDir}`)
 process.exit(0)
