@@ -28,3 +28,9 @@
   .wh-odd small { margin-left: auto; }
   .wh-prize { left: auto; right: calc(16px + var(--sar)); bottom: 50%; transform: translateY(50%); width: 360px; animation-name: prize-in-side; }
 }
+/* A narrow phone with a back button: the title lost "Spin" to an ellipsis ("Daily S..."). */
+@media (max-width: 420px) {
+  .wheel-full .rf-top { gap: 6px; }
+  .wheel-full .crate-wallet span { padding: 2px 7px 2px 3px; gap: 3px; }
+  .wheel-full .rf-top .wh-ico { display: none; }
+}

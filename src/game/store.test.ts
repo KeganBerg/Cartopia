@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGame, readyRewards, today, buildPrice, paintPrice } from './store'
 import { boostsSpent } from './boosts'
-import { CAMPAIGN, CAMPAIGN_RACES, DEALS, DEAL_SLOTS, buildingDef, campaignReward, carDef, dealOffer, dealsFor, finishDef, modDef, upgradeCost, xpToNext, xpGain, LEVEL_GEMS } from './data'
+import { CAMPAIGN, CAMPAIGN_RACES, DEALS, DEAL_SLOTS, buildingDef, campaignReward, carDef, sellValue, dealOffer, dealsFor, finishDef, modDef, upgradeCost, xpToNext, xpGain, LEVEL_GEMS } from './data'
 
 describe('level-up bonuses', () => {
   it('add on top of a race reward instead of replacing it', () => {
@@ -308,6 +308,16 @@ describe('second bug hunt', () => {
     useGame.setState({ cars: [car('g1', 'sovereign'), car('g2')], buildings: [], coins: 0, toast: () => {} })
     useGame.getState().sellCar('g1')
     expect(useGame.getState().cars.map((c) => c.uid)).toEqual(['g1', 'g2'])
+  })
+
+  // Pack cars cost real money and have no coin price: the garage offered "Sell for $0".
+  it("won't sell a pack car for nothing", () => {
+    useGame.setState({ cars: [car('v1', 'vanta'), car('v2')], buildings: [], coins: 0, toast: () => {} })
+    useGame.getState().sellCar('v1')
+    expect(useGame.getState().cars.map((c) => c.uid)).toEqual(['v1', 'v2'])
+    expect(useGame.getState().coins).toBe(0)
+    expect(sellValue('vanta')).toBe(0)
+    expect(sellValue('pip')).toBeGreaterThan(0)
   })
 
   it('only counts a paid paint job toward painting goals', () => {

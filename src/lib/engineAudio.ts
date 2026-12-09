@@ -5,7 +5,7 @@
 
 import { audioContext, sfxOut, onStopEngine, onMuteChange, isMuted } from './sound'
 import { loadEngineWorklet, engineWorkletReady, type PulseConfig } from './engineWorklet'
-import { CARS, carDef, type Body, type CarDef } from '../game/data'
+import { CARS, carDef, packWorth, type Body, type CarDef } from '../game/data'
 import { TOP_GEAR } from '../game/race'
 
 export type EngineProfile = {
@@ -148,7 +148,8 @@ export function engineProfile(modelId?: string, body?: Body): EngineProfile {
 // 0 (cheapest runabout) to 1 (hypercar): pricier cars get a richer, smoother, layered engine.
 export function carQuality(def?: CarDef) {
   if (!def) return 0.4
-  const worth = def.price + (def.bucks ?? 0) * 150
+  // Pack cars have no coin price: they sound like the dearest Showroom car they match.
+  const worth = def.pack ? packWorth(def) : def.price + (def.bucks ?? 0) * 150
   return Math.min(1, Math.max(0, Math.log10(Math.max(800, worth) / 800) / Math.log10(75)))
 }
 

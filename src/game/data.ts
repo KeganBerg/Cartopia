@@ -584,6 +584,8 @@ function parkedCar(id: string): CarDef {
   return c
 }
 export const carDef = (id: string): CarDef => CARS.find((c) => c.id === id) ?? parkedCar(id)
+// What selling a car pays: half its coin price. Gem and pack cars have none, so they can't be sold.
+export const sellValue = (id: string): number => (carDef(id).bucks ? 0 : Math.floor(carDef(id).price * 0.5))
 
 // Drivers: each business can have one of your cars assigned to it, and a car
 // works at one business at a time. A driver adds 10% to the coins every job pays,
@@ -632,12 +634,12 @@ export const upgradePartsMult = (car: CarDef) => Math.min(10, 1 + 8 * Math.max(0
 // Pack cars have no coin price, so their upgrades are priced like the dearest Showroom car they
 // match or beat (before, a pack car maxed for 4,000 coins).
 let showroomByPi: { pi: number; price: number }[] | null = null
-const upgradeValue = (car: CarDef) => {
-  if (!car.pack) return car.price + (car.bucks ?? 0) * GEM_BUILD_COINS
+export const packWorth = (car: CarDef) => {
   showroomByPi ??= CARS.filter((c) => c.price > 0 && !c.pack && !c.rescueOnly && !c.season && !c.secret && !c.parked).map((c) => ({ pi: basePi(c), price: c.price }))
   const pi = basePi(car)
   return showroomByPi.reduce((best, c) => (c.pi <= pi && c.price > best ? c.price : best), 0)
 }
+const upgradeValue = (car: CarDef) => (car.pack ? packWorth(car) : car.price + (car.bucks ?? 0) * GEM_BUILD_COINS)
 export const upgradeCost = (car: CarDef, level: number) => {
   const mult = upgradePartsMult(car)
   const parts = 2 + level * 3

@@ -179,7 +179,7 @@ export function WheelPanel() {
       <LoadingScene ready={stageReady} label="Opening the Daily Spin" onClose={close} />
       <div className="rf-top">
         <MenuBack />
-        <h2>🎡 Daily Spin</h2>
+        <h2><span className="wh-ico">🎡 </span>Daily Spin</h2>
         <span className="crate-wallet"><span><CoinIcon size={16} />{compact(coins)}</span><span><BuckIcon size={16} />{compact(bucks)}</span></span>
         <button className="close" onClick={() => useGame.getState().closeMenus()} aria-label="Close"><Icon name="close" size={16} /></button>
       </div>

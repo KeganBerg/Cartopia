@@ -188,7 +188,8 @@ export default function App() {
   return (
     <>
       {/* Camera sits well back with a tight near/far range so depth stays precise and flat layers never flicker. */}
-      <Canvas className="town-3d" shadows={graphics !== 'saver'} orthographic camera={{ position: [75, 80, 75], zoom: 36, near: 1, far: 320 }} dpr={graphics === 'saver' ? 1 : graphics === 'auto' ? [1, pace.dpr] : [1, 2]} gl={{ toneMapping: NeutralToneMapping }} frameloop={townPaused || warming ? 'never' : 'demand'}
+      {/* Shadows ask for PCF outright: three dropped PCFSoft and warned on every load while it swapped PCF in. */}
+      <Canvas className="town-3d" shadows={graphics === 'saver' ? false : 'percentage'} orthographic camera={{ position: [75, 80, 75], zoom: 36, near: 1, far: 320 }} dpr={graphics === 'saver' ? 1 : graphics === 'auto' ? [1, pace.dpr] : [1, 2]} gl={{ toneMapping: NeutralToneMapping }} frameloop={townPaused || warming ? 'never' : 'demand'}
         onCreated={({ gl }) => {
           quietShaders(gl)
           splashProgress(0.9)
