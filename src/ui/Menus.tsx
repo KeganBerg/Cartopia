@@ -1040,7 +1040,7 @@ function GarageSection() {
           {tab === 'paint' && <PaintShop car={car} job={tryJob ?? jobOf(car)} setJob={(job) => setPainting(job ? { car: car.uid, job } : null)} />}
           {sellValue(car.model) > 0 && <button className="sell" onClick={() => { const uid = car.uid; sellAsk.ask(() => sell(uid)) }}>Sell for ${sellValue(car.model).toLocaleString()}</button>}
           {sellAsk.open && (
-            <Confirm pref="askSell" icon="💰" title="Sell this car?" ok={`Sell · $${Math.floor(def.price * 0.5).toLocaleString()}`} onOk={sellAsk.yes} onCancel={sellAsk.close}>
+            <Confirm pref="askSell" icon="💰" title="Sell this car?" ok={`Sell · $${sellValue(car.model).toLocaleString()}`} onOk={sellAsk.yes} onCancel={sellAsk.close}>
               <CarThumb size="sm" color={car.color} finish={car.finish} skin={car.skin} modSkin={car.modSkin} panels={car.panels} trim={car.trim} body={def.body} model={def.id} stripe={car.stripe} mods={car.mods} />
               <b>{def.name}</b>
             </Confirm>
