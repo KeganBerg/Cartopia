@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { canDelete, toMsg } from './chat'
+import { canDelete, mergeMsgs, toMsg, type ChatMsg } from './chat'
 
 const me = 'me'
 const off = { mod: false, leader: false }
@@ -40,5 +40,21 @@ describe('toMsg mod mark', () => {
     expect(toMsg({ ...row, mod: true })?.mod).toBe(true)
     expect(toMsg(row)?.mod).toBeUndefined()
     expect(toMsg({ ...row, mod: 'true' as unknown as boolean })?.mod).toBeUndefined()
+  })
+})
+
+describe('chat history merge', () => {
+  const m = (id: number): ChatMsg => ({ id, owner: 'u', name: 'T', level: 1, crew: null, body: `m${id}`, at: id })
+  it('keeps a message that arrived live while the history was loading', () => {
+    // The history query ran before message 6 was sent; 6 came in on the channel first.
+    const out = mergeMsgs([m(1), m(2), m(6)], [m(3), m(4), m(5)], true)
+    expect(out.map((x) => x.id)).toEqual([1, 2, 3, 4, 5, 6])
+  })
+  it('drops a message deleted while the channel was down', () => {
+    const out = mergeMsgs([m(3), m(4), m(5)], [m(3), m(5)], true)
+    expect(out.map((x) => x.id)).toEqual([3, 5])
+  })
+  it('adds live messages without dropping any', () => {
+    expect(mergeMsgs([m(1), m(2)], [m(3)], false).map((x) => x.id)).toEqual([1, 2, 3])
   })
 })
