@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useGame } from '../game/store'
 import { AmbienceControl, EffectsControl, MusicControl, SoundControl } from './MuteButton'
@@ -168,6 +168,8 @@ function RobloxLink() {
   const [sure, setSure] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const expiry = useRef(0)
+  useEffect(() => () => window.clearTimeout(expiry.current), [])
   useEffect(() => {
     let live = true
     supabase?.rpc('roblox_link_status').then(({ data }) => { if (live && data) setLinked(!!data.linked) })
@@ -184,6 +186,9 @@ function RobloxLink() {
     if (error || !data?.code) return setErr('Could not make a code. Try again soon.')
     setCode(data.code as string)
     setLinked(!!data.linked)
+    // The code stops working after its minutes are up, so it leaves the screen then too.
+    window.clearTimeout(expiry.current)
+    expiry.current = window.setTimeout(() => setCode(null), (Number(data.minutes) || 15) * 60_000)
   }
   const unlink = async () => {
     if (!supabase) return

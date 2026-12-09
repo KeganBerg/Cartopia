@@ -78,8 +78,17 @@ const roomKey = (room: Room) => (room === 'global' ? 'global' : useChat.getState
 // that was empty (a new crew's first "hi").
 const loaded: Partial<Record<Room, boolean>> = {}
 
-// History replaces everything from its oldest message on, so a message deleted while the
-// channel was down doesn't linger.
+// History replaces everything from its oldest message to its newest, so a message deleted while
+// the channel was down doesn't linger. Anything newer arrived live while the history loaded and stays.
+export function mergeMsgs(old: ChatMsg[], list: ChatMsg[], history: boolean): ChatMsg[] {
+  const ids = list.map((m) => m.id)
+  const from = history ? (ids.length ? Math.min(...ids) : -Infinity) : Infinity
+  const to = history && ids.length ? Math.max(...ids) : Infinity
+  const byId = new Map(old.filter((m) => m.id < from || m.id > to).map((m) => [m.id, m]))
+  for (const m of list) byId.set(m.id, m)
+  return [...byId.values()].sort((a, b) => a.id - b.id).slice(-KEEP)
+}
+
 function add(room: Room, list: ChatMsg[], history = false) {
   loadUsernames(list.map((m) => m.owner))
   let ping = false
@@ -87,8 +96,6 @@ function add(room: Room, list: ChatMsg[], history = false) {
   let away = false
   const myName = useNames.getState().mine?.username
   useChat.setState((s) => {
-    const from = history ? (list.length ? Math.min(...list.map((m) => m.id)) : -Infinity) : Infinity
-    const byId = new Map(s.msgs[room].filter((m) => m.id < from).map((m) => [m.id, m]))
     const had = new Set(s.msgs[room].map((m) => m.id))
     const count = !!loaded[room]
     let fresh = 0
@@ -101,9 +108,8 @@ function add(room: Room, list: ChatMsg[], history = false) {
           tagged = m
         }
       }
-      byId.set(m.id, m)
     }
-    const merged = [...byId.values()].sort((a, b) => a.id - b.id).slice(-KEEP)
+    const merged = mergeMsgs(s.msgs[room], list, history)
     // Your crew talking: a soft pluck (the busy global room stays quiet).
     ping = room === 'crew' && fresh > 0
     const seen = s.viewing === room
