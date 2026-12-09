@@ -584,6 +584,8 @@ function parkedCar(id: string): CarDef {
   return c
 }
 export const carDef = (id: string): CarDef => CARS.find((c) => c.id === id) ?? parkedCar(id)
+// What selling a car pays: half its coin price. Gem and pack cars have none, so they can't be sold.
+export const sellValue = (id: string): number => (carDef(id).bucks ? 0 : Math.floor(carDef(id).price * 0.5))
 
 // Drivers: each business can have one of your cars assigned to it, and a car
 // works at one business at a time. A driver adds 10% to the coins every job pays,

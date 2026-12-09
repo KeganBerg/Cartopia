@@ -5,7 +5,7 @@ import { useGame, hasRusty, buildPrice, gateLevel, type OwnedCar, type PlacedBui
 import { raceCarOf } from '../game/raceCar'
 import { stackCars, stackFace } from '../game/garageStacks'
 import { reducedMotion } from '../game/fx'
-import { activeEvent, GEM_BUILD_COINS, garagePower, BUILDINGS, CARS, SKILLS, UPGRADE_SLOTS, MAX_UPGRADE, carDef, performance, upgradeCost, buildingDef, upgradable, loves, readySets, isBike, FEATURES, type BuildingDef } from '../game/data'
+import { activeEvent, GEM_BUILD_COINS, garagePower, BUILDINGS, CARS, SKILLS, UPGRADE_SLOTS, MAX_UPGRADE, carDef, sellValue, performance, upgradeCost, buildingDef, upgradable, loves, readySets, isBike, FEATURES, type BuildingDef } from '../game/data'
 import { compact } from './format'
 import { CarInspect, CarPreview, type DynoFeed } from '../scene/CarPreview'
 import { DOOR_FLY, depotWalk, doorTrip } from '../scene/doorTrip'
@@ -1038,7 +1038,7 @@ function GarageSection() {
           {tab === 'trim' && <TrimShop car={car} trim={tryTrim ?? car.trim} setTrim={(trim) => setTrimming(trim ? { car: car.uid, trim } : null)} />}
           {tab === 'hats' && <HatShop car={car} trying={tryHat} setTrying={(hat) => setHatting(hat === undefined ? null : { car: car.uid, hat })} />}
           {tab === 'paint' && <PaintShop car={car} job={tryJob ?? jobOf(car)} setJob={(job) => setPainting(job ? { car: car.uid, job } : null)} />}
-          {!def.bucks && <button className="sell" onClick={() => { const uid = car.uid; sellAsk.ask(() => sell(uid)) }}>Sell for ${Math.floor(def.price * 0.5).toLocaleString()}</button>}
+          {sellValue(car.model) > 0 && <button className="sell" onClick={() => { const uid = car.uid; sellAsk.ask(() => sell(uid)) }}>Sell for ${sellValue(car.model).toLocaleString()}</button>}
           {sellAsk.open && (
             <Confirm pref="askSell" icon="💰" title="Sell this car?" ok={`Sell · $${Math.floor(def.price * 0.5).toLocaleString()}`} onOk={sellAsk.yes} onCancel={sellAsk.close}>
               <CarThumb size="sm" color={car.color} finish={car.finish} skin={car.skin} modSkin={car.modSkin} panels={car.panels} trim={car.trim} body={def.body} model={def.id} stripe={car.stripe} mods={car.mods} />
