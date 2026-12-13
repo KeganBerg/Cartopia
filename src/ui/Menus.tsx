@@ -170,6 +170,10 @@ function EditBar() {
     : mode === 'move' && again && selected ? 'Built! Drag or rotate it'
     : mode === 'move' ? (selected ? 'Drag to move, or rotate it' : 'Drag a building, or tap one to pick it')
     : `${TOUCH ? 'Tap to preview, tap again to build' : 'Click to place'} ${placing ? BUILDINGS.find((b) => b.id === placing)?.name : ''}`
+  const rotate = (mode === 'place' && !!placing) || (mode === 'move' && !!selected)
+  const upgrade = mode === 'move' && !!selected && canUpgrade
+  const againBtn = mode === 'move' && !!again
+  const acts = rotate || upgrade || againBtn
   return (
     <div className="edit-bar">
       {/* The hint and the traffic meter share one row over the tools; buying land and merging
@@ -180,17 +184,26 @@ function EditBar() {
           {all && mode !== 'expand' && mode !== 'merge' && <TrafficMeter />}
         </div>
       )}
-      <div className="edit-tools">
-        {all && <button className={mode === 'road' ? 'tool active' : 'tool'} onClick={() => setMode('road')}><Icon name="road" size={22} /><span>Road</span></button>}
-        {all && <button className={mode === 'bulldoze' ? 'tool active' : 'tool'} onClick={() => setMode('bulldoze')}><Icon name="bulldoze" size={22} /><span>Bulldoze</span></button>}
-        <button className={mode === 'move' ? 'tool active' : 'tool'} onClick={() => setMode('move')}><Icon name="move" size={22} /><span>Move</span></button>
-        {all && <button className={mode === 'expand' ? 'tool active' : 'tool'} onClick={() => setMode('expand')}><Icon name="land" size={22} /><span>Land</span></button>}
-        {all && <button className={mode === 'merge' ? 'tool active' : 'tool'} onClick={() => setMode('merge')}><Icon name="merge" size={22} /><span>Merge</span></button>}
-        {((mode === 'place' && placing) || (mode === 'move' && selected)) && <button className="tool" onClick={rotateCurrent} title="Rotate (R)"><Icon name="rotate" size={22} /><span>Rotate</span></button>}
-        {mode === 'move' && selected && canUpgrade && <button className="tool" onClick={() => openUpgrade(selected)}><Icon name="up" size={22} /><span>Upgrade</span></button>}
-        {mode === 'move' && again && <button className="tool" onClick={() => setMode('place', again)}><Icon name="plus" size={22} /><span>Again</span></button>}
-        {all && <button className="tool" onClick={() => openPanel('inventory')}><Icon name="box" size={22} /><span>Inventory</span>{storedCount > 0 && <b className="tool-count">{storedCount}</b>}</button>}
-        {all && <button className="tool" onClick={() => openPanel('shop')}><Icon name="shop" size={22} /><span>Shop</span></button>}
+      {/* Rotate, Upgrade and Again act on the building in hand: round buttons above the dock's
+          right end, so they never push the dock past a phone's width. */}
+      {acts && !tutCard && (
+        <div className="edit-acts">
+          {rotate && <button className="tool act" onClick={rotateCurrent} title="Rotate (R)"><Icon name="rotate" size={22} /><span>Rotate</span></button>}
+          {upgrade && <button className="tool act" onClick={() => { if (selected) openUpgrade(selected) }}><Icon name="up" size={22} /><span>Upgrade</span></button>}
+          {againBtn && <button className="tool act" onClick={() => { if (again) setMode('place', again) }}><Icon name="plus" size={22} /><span>Again</span></button>}
+        </div>
+      )}
+      {/* Done sits beside the dock, not in it: inside the scrolling strip a narrow phone clipped it. */}
+      <div className="edit-dock">
+        <div className="edit-tools">
+          {all && <button className={mode === 'road' ? 'tool active' : 'tool'} onClick={() => setMode('road')}><Icon name="road" size={22} /><span>Road</span></button>}
+          {all && <button className={mode === 'bulldoze' ? 'tool active' : 'tool'} onClick={() => setMode('bulldoze')}><Icon name="bulldoze" size={22} /><span>Bulldoze</span></button>}
+          <button className={mode === 'move' ? 'tool active' : 'tool'} onClick={() => setMode('move')}><Icon name="move" size={22} /><span>Move</span></button>
+          {all && <button className={mode === 'expand' ? 'tool active' : 'tool'} onClick={() => setMode('expand')}><Icon name="land" size={22} /><span>Land</span></button>}
+          {all && <button className={mode === 'merge' ? 'tool active' : 'tool'} onClick={() => setMode('merge')}><Icon name="merge" size={22} /><span>Merge</span></button>}
+          {all && <button className="tool" onClick={() => openPanel('inventory')}><Icon name="box" size={22} /><span>Inventory</span>{storedCount > 0 && <b className="tool-count">{storedCount}</b>}</button>}
+          {all && <button className="tool" onClick={() => openPanel('shop')}><Icon name="shop" size={22} /><span>Shop</span></button>}
+        </div>
         <button className={tutDone ? 'tool done tut-pulse' : tutPlacing ? 'tool done tut-quiet' : 'tool done'} onClick={() => setMode('play')}><Icon name="check" size={22} /><span>Done</span></button>
       </div>
     </div>
