@@ -11,7 +11,7 @@ import { carDef, type Body } from '../game/data'
 import { liveTraffic } from '../scene/traffic/live'
 import type { Agent } from '../scene/traffic/sim'
 import { toWorld } from '../scene/grid'
-import { pickSpecies, sing, type Species } from './birdsong'
+import { BIRD_PEAK, BIRD_REST, MAX_SINGERS, pickSpecies, sing, type Species } from './birdsong'
 import { onThunder, weatherNow } from '../game/weather'
 import { GROOVES, type BassTone, type Groove, type KickTone, type LeadTone, type Tone } from './clubGrooves'
 import { deckAt, sixAt, sixteenthMs, wallOf, type Deck } from './clubSet'
@@ -489,7 +489,7 @@ export class Soundscape {
     if (chance(0.006 * m.yard, dt)) this.mower(at)
     if (chance(0.004 * m.yard, dt)) this.sprinkler(at)
     if (chance(0.004 * (1 - night) * (season === 'winter' ? 0.3 : 1), dt)) this.hammer(at)
-    if (chance(0.035 * m.crows, dt)) this.crow(at)
+    if (chance(0.02 * m.crows, dt)) this.crow(at)
     if (chance(0.022 * m.owls, dt)) this.owl(at)
 
     this.clubMusic(t, club)
@@ -964,23 +964,31 @@ export class Soundscape {
     for (const fr of [370, 466]) this.blip(t, dur, 0.015, p, (o) => { o.type = 'sawtooth'; o.frequency.value = fr }, (d) => this.filter('lowpass', 700, d))
   }
 
-  // A few birds sing from their own spots around town, each repeating its
-  // song every few seconds; now and then one flies off and another arrives.
+  // One or two birds sing from far-off spots around town, quietly, with long
+  // rests between songs; now and then one flies off and another arrives. They
+  // are background, never up front: see BIRD_PEAK / MAX_SINGERS in birdsong.ts.
   private birds(t: number, level: number, season: Season) {
-    const want = Math.round(level * 4 + 0.3)
-    while (this.singers.length < want) this.singers.push({ kind: pickSpecies(season), pan: rand(-0.95, 0.95), dist: rand(0, 1), next: t + rand(0.2, 5) })
+    const want = level > 0.05 ? Math.max(1, Math.round(level * MAX_SINGERS)) : 0
+    const fresh = (next: number): Singer => ({ kind: pickSpecies(season), pan: rand(-0.95, 0.95), dist: rand(0.5, 1), next })
+    while (this.singers.length < want) this.singers.push(fresh(t + rand(2, BIRD_REST[1])))
     if (this.singers.length > want) this.singers.length = want
     this.singers.forEach((b, i) => {
       if (b.next > t + 0.4) return
-      if (Math.random() < 0.12) {
-        this.singers[i] = { kind: pickSpecies(season), pan: rand(-0.95, 0.95), dist: rand(0, 1), next: t + rand(2, 8) }
+      if (Math.random() < 0.15) {
+        this.singers[i] = fresh(t + rand(...BIRD_REST))
         return
       }
       const at = Math.max(b.next, t)
-      const peak = 0.05 * (1 - b.dist * 0.6) * (b.kind === 'dove' ? 1.6 : 1)
-      const len = sing(this.ctx, this.spot(b.pan, b.dist), b.kind, at, peak, this.white)
-      b.next = at + len + rand(2.5, 9)
+      const peak = BIRD_PEAK * (1 - b.dist * 0.4) * (b.kind === 'dove' ? 1.5 : 1)
+      const len = sing(this.ctx, this.birdBus(b.pan, b.dist), b.kind, at, peak, this.white)
+      b.next = at + len + rand(...BIRD_REST)
     })
+  }
+
+  // Birds go through a softer spot: duller highs (nothing shrill on phone
+  // speakers) and a little more of the room, so they sit behind the town.
+  private birdBus(p: number, dist: number) {
+    return this.filter('lowpass', 4200 - dist * 1200, this.pan(p, 0.3 + dist * 0.35))
   }
 
   // A dog a few yards away: one to three barks. Each bark is a rough, breathy
@@ -1136,9 +1144,10 @@ export class Soundscape {
   }
 
   // A crow's "caw caw": a hoarse, raspy call with some breath in it.
+  // Kept far off and soft, like the songbirds (Kegan 12-13: birds stay in the background).
   private crow(t: number) {
     const p = rand(-0.9, 0.9)
-    const dest = this.spot(p, rand(0.2, 0.9))
+    const dest = this.spot(p, rand(0.6, 1))
     for (let i = 0; i < Math.floor(rand(2, 4)); i++) {
       const s = t + i * rand(0.42, 0.58)
       const rasp = this.ctx.createGain()
@@ -1152,8 +1161,8 @@ export class Soundscape {
       lfo.stop(s + 0.35)
       const tone = this.filter('bandpass', 1250, dest, 1.6)
       rasp.connect(tone)
-      this.blip(s, 0.28, 0.07, null, (o) => { o.type = 'sawtooth'; o.frequency.setValueAtTime(rand(540, 600), s); o.frequency.linearRampToValueAtTime(430, s + 0.28) }, () => rasp)
-      this.noiseHit(s, 0.22, 0.02, tone)
+      this.blip(s, 0.28, 0.035, null, (o) => { o.type = 'sawtooth'; o.frequency.setValueAtTime(rand(540, 600), s); o.frequency.linearRampToValueAtTime(430, s + 0.28) }, () => rasp)
+      this.noiseHit(s, 0.22, 0.012, tone)
     }
   }
 
